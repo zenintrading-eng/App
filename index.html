@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ma Position</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',sans-serif;background:#0a0a0a;color:#fff}
+  #header{background:linear-gradient(135deg,#000,#003366);padding:15px 20px;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:2px solid #0066cc}
+  #header h1{font-size:18px;color:#fff}
+  #status{background:#001a33;border:1px solid #0066cc;border-radius:20px;
+    padding:6px 14px;font-size:12px;color:#66b3ff}
+  #map{height:calc(100vh - 60px);width:100%}
+  #info-panel{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+    background:linear-gradient(135deg,#001a33,#000);border:1px solid #0066cc;
+    border-radius:15px;padding:15px 25px;z-index:1000;text-align:center;
+    box-shadow:0 4px 20px rgba(0,102,204,0.4);min-width:280px}
+  #info-panel h3{color:#66b3ff;margin-bottom:8px;font-size:14px}
+  #coordinates{color:#fff;font-size:13px;font-family:'Courier New',monospace}
+  #coordinates span{color:#00ccff;font-weight:bold}
+  .custom-marker{background:#0066cc;border:3px solid #fff;border-radius:50%;
+    width:20px;height:20px;animation:pulse 2s infinite}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(0,102,204,0.7)}
+    70%{box-shadow:0 0 0 15px rgba(0,102,204,0)}
+    100%{box-shadow:0 0 0 0 rgba(0,102,204,0)}
+  }
+  .accuracy-circle{fill:rgba(0,102,204,0.15);stroke:#0066cc;stroke-width:2}
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>📍 Ma Position</h1>
+  <div id="status">🔍 Recherche...</div>
+</div>
+<div id="map"></div>
+<div id="info-panel">
+  <h3>📌 Coordonnées</h3>
+  <div id="coordinates">En attente...</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([48.8566,2.3522],5);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'© OSM © CARTO',maxZoom:19
+}).addTo(map);
+
+let userMarker, accuracyCircle;
+
+function updatePosition(lat,lng,acc){
+  const pos=[lat,lng];
+  if(userMarker) map.removeLayer(userMarker);
+  if(accuracyCircle) map.removeLayer(accuracyCircle);
+  accuracyCircle = L.circle(pos,{radius:acc,className:'accuracy-circle'}).addTo(map);
+  const icon = L.divIcon({className:'custom-marker',iconSize:[20,20],iconAnchor:[10,10]});
+  userMarker = L.marker(pos,{icon}).addTo(map);
+  map.setView(pos,16);
+  document.getElementById('coordinates').innerHTML =
+    `Lat: <span>${lat.toFixed(6)}</span><br>Lng: <span>${lng.toFixed(6)}</span><br>Précision: <span>${Math.round(acc)}m</span>`;
+  const s = document.getElementById('status');
+  s.textContent = '✅ Localisé';
+  s.style.color = '#66ff99';
+}
+
+function showError(e){
+  document.getElementById('status').textContent = '❌ ' + e.message;
+}
+
+// La demande Android native se déclenche ICI (si dans WebView avec permissions)
+navigator.geolocation.getCurrentPosition(
+  p => updatePosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+  showError,
+  {enableHighAccuracy:true, timeout:15000}
+);
+</script>
+</body>
+</html>
